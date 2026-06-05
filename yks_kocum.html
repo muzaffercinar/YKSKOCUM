@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YKS Ger&ccedil;eklik Motoru &amp; AI Ko&ccedil;</title>
+    <style>
+        :root {
+            --primary: #0f172a;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        body { font-family: system-ui, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; line-height: 1.5; display: flex; flex-direction: column; min-height: 100vh; }
+        
+        nav { background: var(--primary); padding: 1rem; display: flex; justify-content: center; gap: 1rem; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
+        nav a { color: white; text-decoration: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; transition: 0.2s; font-weight: 500; font-size: 0.95rem; }
+        nav a:hover, nav a.active { background: var(--accent); }
+
+        .page { display: none; max-width: 900px; margin: 2rem auto; padding: 0 1rem; animation: fadeIn 0.3s ease; flex: 1; }
+        .page.active { display: block; }
+        
+        .card { background: var(--card); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .ai-box { border-left: 4px solid var(--accent); background: #eff6ff; }
+        .target-box { border: 2px dashed var(--success); background: #f0fdf4; text-align: center; }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+        .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1rem; }
+        
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.4rem; color: var(--text-muted); }
+        .form-group input, .form-group select { width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; }
+        
+        .section-title { color: var(--accent); font-weight: bold; margin: 1.5rem 0 0.5rem 0; border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; }
+        .sub-title { font-size: 0.85rem; color: var(--text-muted); margin: 1rem 0 0.5rem 0; font-weight: 600; }
+
+        button { background: var(--accent); color: white; border: none; padding: 0.8rem 1.5rem; border-radius: 6px; font-weight: 600; cursor: pointer; width: 100%; transition: 0.2s; }
+        button:hover { background: var(--accent-hover); }
+        .btn-danger { background: var(--danger); padding: 0.4rem 0.8rem; width: auto; font-size: 0.8rem; }
+        .btn-success { background: var(--success); }
+        .btn-success:hover { background: #059669; }
+        .btn-warning { background: var(--warning); }
+        .btn-warning:hover { background: #d97706; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
+        th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background: var(--bg); }
+
+        .net-diff { font-weight: bold; font-size: 0.85rem; }
+        .net-plus { color: var(--success); }
+        .net-minus { color: var(--danger); }
+
+        /* Kronometre Özel Stilleri */
+        .timer-display { font-size: 4.5rem; font-weight: bold; color: var(--primary); font-family: monospace; text-align: center; margin: 1.5rem 0; letter-spacing: 2px; }
+        .timer-controls { display: flex; gap: 1rem; justify-content: center; max-width: 500px; margin: 0 auto; }
+
+        footer { text-align: center; padding: 1.5rem; margin-top: auto; color: var(--text-muted); font-size: 0.85rem; border-top: 1px solid var(--border); background-color: var(--card); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <a onclick="showPage('profile')" id="nav-profile">&#128100; Profilim</a>
+        <a onclick="showPage('timer')" id="nav-timer">&#9202; Kronometre</a>
+        <a onclick="showPage('dashboard')" id="nav-dashboard">&#128202; Analiz Paneli</a>
+        <a onclick="showPage('add-exam')" id="nav-add-exam">&#9997; Yeni Deneme</a>
+    </nav>
+
+    <!-- 1. PROFÝL EKRANI -->
+    <div id="profile" class="page">
+        <h2>&#214;&#287;renci Profil Kurulumu</h2>
+        <div class="card">
+            <form onsubmit="return saveProfile(event)">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Ad&#305;n&#305;z Soyad&#305;n&#305;z</label>
+                        <input type="text" id="p-name" required placeholder="&Ouml;rn: Ahmet Y&#305;lmaz">
+                    </div>
+                    <div class="form-group">
+                        <label>Alan&#305;n&#305;z</label>
+                        <select id="p-field">
+                            <option value="sayisal">Say&#305;sal</option>
+                            <option value="ea">E&#351;it A&#287;&#305;rl&#305;k</option>
+                            <option value="sozel">S&ouml;zel</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>YKS Hedef S&#305;ralaman&#305;z (Ger&ccedil;ek&ccedil;i &Ouml;SYM Verilerine G&ouml;re Hesaplan&#305;r)</label>
+                    <input type="number" id="p-rank" required placeholder="&Ouml;rn: 20000">
+                </div>
+                <button type="submit">Profili Kaydet &amp; Hedefleri Belirle</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. KRONOMETRE EKRANI (YENÝ EKLENEN) -->
+    <div id="timer" class="page">
+        <h2>S&#305;nav Kronometresi (Optimum Zaman Y&ouml;netimi)</h2>
+        <div class="card" style="text-align: center; padding: 3rem 1rem;">
+            <div class="form-group" style="max-width: 300px; margin: 0 auto;">
+                <label>S&#305;nav T&uuml;r&uuml; ve S&uuml;resi</label>
+                <select id="timer-type" onchange="resetTimer()">
+                    <option value="165">TYT (165 Dakika)</option>
+                    <option value="180">AYT (180 Dakika)</option>
+                </select>
+            </div>
+            
+            <div id="timer-display" class="timer-display">
+                02:45:00
+            </div>
+            
+            <div id="timer-alert" style="color: var(--danger); font-weight: bold; margin-bottom: 1.5rem; min-height: 24px;"></div>
+
+            <div class="timer-controls">
+                <button type="button" class="btn-success" onclick="startTimer()">Ba&#351;lat</button>
+                <button type="button" class="btn-warning" onclick="pauseTimer()">Duraklat</button>
+                <button type="button" class="btn-danger" onclick="resetTimer()" style="width: auto;">S&#305;f&#305;rla</button>
+            </div>
+            
+            <div style="margin-top: 2rem; border-top: 1px solid var(--border); padding-top: 1.5rem;">
+                <p style="font-size: 0.9rem; color: var(--text-muted);">S&#305;nav&#305;n&#305;z bittikten sonra sonu&ccedil;lar&#305;n&#305;z&#305; kaydetmek ve AI Ko&ccedil; analizini g&ouml;rmek i&ccedil;in veri giri&#351;i yap&#305;n.</p>
+                <button type="button" onclick="showPage('add-exam')" style="max-width: 300px; background: transparent; border: 2px solid var(--accent); color: var(--accent);">Sonu&ccedil; Girmek &#304;&ccedil;in T&#305;kla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. ANALÝZ PANELI -->
+    <div id="dashboard" class="page">
+        <h2 id="welcome-text">Analiz Paneli</h2>
+        
+        <div class="card ai-box">
+            <h3 style="margin-top:0;">&#129302; Rasyonel Durum Analizi</h3>
+            <div id="ai-feedback" style="font-size: 0.95rem; line-height: 1.6;">
+                Veri bekleniyor... Deneme girdi&#287;inizde rasyonel analiz burada olu&#351;acakt&#305;r.
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">&#128194; Ge&ccedil;mi&#351; Deneme K&#305;yaslamalar&#305;</h3>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tarih</th>
+                            <th>TYT Sonu&ccedil;</th>
+                            <th>AYT Sonu&ccedil;</th>
+                            <th>&#199;&ouml;z&uuml;m S&#305;ras&#305;</th>
+                            <th>&#304;&#351;lem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table">
+                        <!-- JS ile dolacak -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. DETAYLI DENEME GÝRÝÞÝ -->
+    <div id="add-exam" class="page">
+        <h2>Deneme Verisi Giri&#351;i</h2>
+        
+        <div class="card target-box" id="dynamic-target-box">
+            <h3 style="margin: 0 0 0.5rem 0; color: var(--success);">&#128303; Hedefine Ula&#351;man &#304;&ccedil;in Yapman Gereken Ger&ccedil;ek Netler</h3>
+            <p style="margin: 0; font-size: 1.1rem; font-weight: bold;">
+                TYT: <span id="req-tyt">0</span> Net &nbsp; | &nbsp; AYT: <span id="req-ayt">0</span> Net
+            </p>
+            <p style="margin: 0.5rem 0 0 0; font-size: 0.8rem; color: var(--text-muted);">* Sonu&ccedil;lar&#305;n&#305;z&#305; a&#351;a&#287;&#305;ya girerek hedeften ne kadar sapma ya&#351;ad&#305;&#287;&#305;n&#305;z&#305; g&ouml;r&uuml;n.</p>
+        </div>
+        
+        <div class="card">
+            <form onsubmit="return saveExam(event)">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>TYT &#199;&ouml;z&uuml;m S&#305;ralaman&#305;z</label>
+                        <select id="e-order">
+                            <option value="Tr-Mat-Fen-Sos">T&uuml;rk&ccedil;e &rarr; Matematik &rarr; Fen &rarr; Sosyal</option>
+                            <option value="Tr-Sos-Mat-Fen">T&uuml;rk&ccedil;e &rarr; Sosyal &rarr; Matematik &rarr; Fen</option>
+                            <option value="Mat-Tr-Fen-Sos">Matematik &rarr; T&uuml;rk&ccedil;e &rarr; Fen &rarr; Sosyal</option>
+                            <option value="Karma(Turlama)">Turlama (S&uuml;rekli Ge&ccedil;i&#351;li)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- TYT BÖLÜMÜ -->
+                <div class="section-title">TYT B&ouml;l&uuml;m&uuml; (Maks 120 Soru)</div>
+                <div class="grid-4">
+                    <div class="form-group"><label>T&uuml;rk&ccedil;e (40 Soru)</label><input type="number" id="t-tr" step="0.25" max="40" value="0"></div>
+                    <div class="form-group"><label>Sosyal (20 Soru)</label><input type="number" id="t-sos" step="0.25" max="20" value="0"></div>
+                    <div class="form-group"><label>Matematik (40 Soru)</label><input type="number" id="t-mat" step="0.25" max="40" value="0"></div>
+                    <div class="form-group"><label>Fen (20 Soru)</label><input type="number" id="t-fen" step="0.25" max="20" value="0"></div>
+                </div>
+                <div class="form-group" style="max-width: 200px;">
+                    <label>TYT Harcanan S&uuml;re (Dk)</label>
+                    <input type="number" id="t-time" required max="200" placeholder="Maks Limit: 165">
+                </div>
+
+                <!-- AYT BÖLÜMÜ -->
+                <div class="section-title">AYT B&ouml;l&uuml;m&uuml; (Alan&#305;n&#305;za G&ouml;re Doldurun)</div>
+                
+                <div class="sub-title">Matematik ve Fen (Say&#305;sal i&ccedil;in)</div>
+                <div class="grid-4">
+                    <div class="form-group"><label>Matematik (40 Soru)</label><input type="number" id="a-mat" step="0.25" max="40" value="0"></div>
+                    <div class="form-group"><label>Fizik (14 Soru)</label><input type="number" id="a-fiz" step="0.25" max="14" value="0"></div>
+                    <div class="form-group"><label>Kimya (13 Soru)</label><input type="number" id="a-kim" step="0.25" max="13" value="0"></div>
+                    <div class="form-group"><label>Biyoloji (13 Soru)</label><input type="number" id="a-biyo" step="0.25" max="13" value="0"></div>
+                </div>
+
+                <div class="sub-title">Edebiyat ve Sosyal-1 (EA ve S&ouml;zel i&ccedil;in)</div>
+                <div class="grid-3">
+                    <div class="form-group"><label>Edebiyat (24 Soru)</label><input type="number" id="a-edb" step="0.25" max="24" value="0"></div>
+                    <div class="form-group"><label>Tarih-1 (10 Soru)</label><input type="number" id="a-tar1" step="0.25" max="10" value="0"></div>
+                    <div class="form-group"><label>Co&#287;rafya-1 (6 Soru)</label><input type="number" id="a-cog1" step="0.25" max="6" value="0"></div>
+                </div>
+
+                <div class="sub-title">Sosyal-2 (Sadece S&ouml;zel i&ccedil;in)</div>
+                <div class="grid-4">
+                    <div class="form-group"><label>Tarih-2 (11 Soru)</label><input type="number" id="a-tar2" step="0.25" max="11" value="0"></div>
+                    <div class="form-group"><label>Co&#287;rafya-2 (11 Soru)</label><input type="number" id="a-cog2" step="0.25" max="11" value="0"></div>
+                    <div class="form-group"><label>Felsefe (12 Soru)</label><input type="number" id="a-fel" step="0.25" max="12" value="0"></div>
+                    <div class="form-group"><label>Din (6 Soru)</label><input type="number" id="a-din" step="0.25" max="6" value="0"></div>
+                </div>
+
+                <div class="form-group" style="max-width: 200px; margin-top: 1rem;">
+                    <label>AYT Harcanan S&uuml;re (Dk)</label>
+                    <input type="number" id="a-time" required max="200" placeholder="Maks Limit: 180">
+                </div>
+
+                <button type="submit">Ger&ccedil;ekle&#351;enleri Kaydet ve Analiz Et</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ÝMZA BÖLÜMÜ -->
+    <footer>
+        TASARIM VE S&#304;STEM M&#304;MAR&#304;S&#304;: <strong>UZM. &Ouml;&#286;RETMEN MUZAFFER &Ccedil;INAR</strong>
+    </footer>
+
+    <!-- JAVASCRIPT MOTORU -->
+    <script>
+        // --- 1. VERÝ TABANI VE SAYFA YÖNETÝMÝ ---
+        let studentProfile = JSON.parse(localStorage.getItem('yks_profile_v6'));
+        let examHistory = JSON.parse(localStorage.getItem('yks_exams_v6')) || [];
+
+        window.onload = function() {
+            resetTimer(); // Kronometreyi varsayýlana kur
+            if (!studentProfile) { 
+                showPage('profile'); 
+            } else { 
+                updateDashboardUI(); 
+                updateTargetBox();
+                showPage('dashboard'); 
+            }
+        };
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('nav a').forEach(n => n.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            document.getElementById('nav-' + pageId).classList.add('active');
+            if (pageId === 'add-exam') updateTargetBox();
+            window.scrollTo(0, 0);
+        }
+
+        // --- 2. KRONOMETRE MOTORU ---
+        let timerInterval = null;
+        let timeRemaining = 0;
+        let isTimerRunning = false;
+
+        function formatTime(totalSeconds) {
+            let h = Math.floor(totalSeconds / 3600);
+            let m = Math.floor((totalSeconds % 3600) / 60);
+            let s = totalSeconds % 60;
+            return (h < 10 ? "0" + h : h) + ":" + (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('timer-display').innerText = formatTime(timeRemaining);
+        }
+
+        function startTimer() {
+            if(isTimerRunning) return;
+            if(timeRemaining <= 0) return;
+            document.getElementById('timer-alert').innerHTML = "";
+            isTimerRunning = true;
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+                if(timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    isTimerRunning = false;
+                    document.getElementById('timer-alert').innerHTML = "S&#305;nav S&uuml;resi Bitti! L&uuml;tfen Kalemleri B&#305;rak&#305;n.";
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            document.getElementById('timer-alert').innerHTML = "";
+            let mins = parseInt(document.getElementById('timer-type').value);
+            timeRemaining = mins * 60;
+            updateTimerDisplay();
+        }
+
+        // --- 3. ÖSYM SÝMÜLASYONU VE ANALÝZ MOTORU ---
+        function interpolate(rank, points) {
+            if (rank <= points[0].r) return points[0].n;
+            if (rank >= points[points.length-1].r) return points[points.length-1].n;
+            for (let i = 0; i < points.length - 1; i++) {
+                if (rank >= points[i].r && rank <= points[i+1].r) {
+                    let ratio = (rank - points[i].r) / (points[i+1].r - points[i].r);
+                    return Math.round((points[i].n - ratio * (points[i].n - points[i+1].n)) * 10) / 10;
+                }
+            }
+            return 0;
+        }
+
+        function calculateRealisticTargets(rank, field) {
+            let tytPoints, aytPoints;
+            if (field === 'sayisal') {
+                tytPoints = [{r:1000, n:110}, {r:10000, n:100}, {r:30000, n:90}, {r:50000, n:82}, {r:100000, n:70}, {r:200000, n:60}, {r:300000, n:50}];
+                aytPoints = [{r:1000, n:75}, {r:10000, n:68}, {r:30000, n:60}, {r:50000, n:52}, {r:100000, n:42}, {r:200000, n:30}, {r:300000, n:20}];
+            } else if (field === 'ea') {
+                tytPoints = [{r:1000, n:105}, {r:10000, n:90}, {r:30000, n:75}, {r:50000, n:65}, {r:100000, n:55}, {r:200000, n:45}, {r:300000, n:40}];
+                aytPoints = [{r:1000, n:70}, {r:10000, n:60}, {r:30000, n:50}, {r:50000, n:45}, {r:100000, n:38}, {r:200000, n:30}, {r:300000, n:25}];
+            } else { 
+                tytPoints = [{r:1000, n:95}, {r:10000, n:80}, {r:30000, n:65}, {r:50000, n:55}, {r:100000, n:45}, {r:200000, n:40}, {r:300000, n:35}];
+                aytPoints = [{r:1000, n:72}, {r:10000, n:62}, {r:30000, n:52}, {r:50000, n:45}, {r:100000, n:35}, {r:200000, n:30}, {r:300000, n:25}];
+            }
+            return {
+                tyt: interpolate(rank, tytPoints),
+                ayt: interpolate(rank, aytPoints)
+            };
+        }
+
+        function saveProfile(e) {
+            e.preventDefault();
+            studentProfile = {
+                name: document.getElementById('p-name').value,
+                rank: parseInt(document.getElementById('p-rank').value),
+                field: document.getElementById('p-field').value
+            };
+            localStorage.setItem('yks_profile_v6', JSON.stringify(studentProfile));
+            updateDashboardUI();
+            updateTargetBox();
+            showPage('dashboard');
+            return false;
+        }
+
+        function updateTargetBox() {
+            if (!studentProfile) return;
+            const targets = calculateRealisticTargets(studentProfile.rank, studentProfile.field);
+            document.getElementById('req-tyt').innerText = targets.tyt;
+            document.getElementById('req-ayt').innerText = targets.ayt;
+        }
+
+        function saveExam(e) {
+            e.preventDefault();
+            const newExam = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString('tr-TR'),
+                order: document.getElementById('e-order').value,
+                tTr: parseFloat(document.getElementById('t-tr').value) || 0,
+                tSos: parseFloat(document.getElementById('t-sos').value) || 0,
+                tMat: parseFloat(document.getElementById('t-mat').value) || 0,
+                tFen: parseFloat(document.getElementById('t-fen').value) || 0,
+                tTime: parseInt(document.getElementById('t-time').value) || 0,
+                
+                aMat: parseFloat(document.getElementById('a-mat').value) || 0,
+                aFiz: parseFloat(document.getElementById('a-fiz').value) || 0,
+                aKim: parseFloat(document.getElementById('a-kim').value) || 0,
+                aBiyo: parseFloat(document.getElementById('a-biyo').value) || 0,
+                
+                aEdb: parseFloat(document.getElementById('a-edb').value) || 0,
+                aTar1: parseFloat(document.getElementById('a-tar1').value) || 0,
+                aCog1: parseFloat(document.getElementById('a-cog1').value) || 0,
+                aTar2: parseFloat(document.getElementById('a-tar2').value) || 0,
+                aCog2: parseFloat(document.getElementById('a-cog2').value) || 0,
+                aFel: parseFloat(document.getElementById('a-fel').value) || 0,
+                aDin: parseFloat(document.getElementById('a-din').value) || 0,
+                
+                aTime: parseInt(document.getElementById('a-time').value) || 0,
+            };
+
+            newExam.tytTotal = newExam.tTr + newExam.tSos + newExam.tMat + newExam.tFen;
+            newExam.aytTotal = newExam.aMat + newExam.aFiz + newExam.aKim + newExam.aBiyo + 
+                               newExam.aEdb + newExam.aTar1 + newExam.aCog1 + 
+                               newExam.aTar2 + newExam.aCog2 + newExam.aFel + newExam.aDin;
+
+            examHistory.unshift(newExam);
+            localStorage.setItem('yks_exams_v6', JSON.stringify(examHistory));
+            
+            updateDashboardUI();
+            showPage('dashboard');
+            e.target.reset();
+            return false;
+        }
+
+        function deleteExam(id) {
+            examHistory = examHistory.filter(ex => ex.id !== id);
+            localStorage.setItem('yks_exams_v6', JSON.stringify(examHistory));
+            updateDashboardUI();
+        }
+
+        function formatDiff(actual, target) {
+            let diff = (actual - target).toFixed(1);
+            if (diff >= 0) return `<span class="net-plus">+${diff}</span>`;
+            return `<span class="net-minus">${diff}</span>`;
+        }
+
+        function updateDashboardUI() {
+            if (!studentProfile) return;
+
+            let fieldText = studentProfile.field === 'sayisal' ? 'Say&#305;sal' : 
+                            studentProfile.field === 'ea' ? 'E&#351;it A&#287;&#305;rl&#305;k' : 'S&ouml;zel';
+
+            document.getElementById('welcome-text').innerHTML = 
+                "Ho&#351; Geldin, " + studentProfile.name + " | Hedef: " + studentProfile.rank + " (" + fieldText + ")";
+
+            const targets = calculateRealisticTargets(studentProfile.rank, studentProfile.field);
+            const tbody = document.getElementById('history-table');
+            tbody.innerHTML = "";
+            
+            examHistory.forEach(ex => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${ex.date}</td>
+                    <td>
+                        <strong>${ex.tytTotal}</strong> 
+                        <span class="net-diff">(${formatDiff(ex.tytTotal, targets.tyt)})</span><br>
+                        <span style="font-size:0.8rem; color:#64748b;">${ex.tTime} dk</span>
+                    </td>
+                    <td>
+                        <strong>${ex.aytTotal}</strong> 
+                        <span class="net-diff">(${formatDiff(ex.aytTotal, targets.ayt)})</span><br>
+                        <span style="font-size:0.8rem; color:#64748b;">${ex.aTime} dk</span>
+                    </td>
+                    <td style="font-size:0.85rem;">${ex.order}</td>
+                    <td><button class="btn-danger" onclick="deleteExam(${ex.id})">Sil</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (examHistory.length > 0) {
+                generateAIFeedback(examHistory[0], targets);
+            } else {
+                document.getElementById('ai-feedback').innerHTML = "Hen&uuml;z kay&#305;tl&#305; denemeniz yok. S&plusmn;ralaman&plusmn;za g&ouml;re gereken hedefleriniz hesapland&plusmn;, l&uuml;tfen 'Yeni Deneme' k&#305;sm&#305;ndan ilk verinizi girin.";
+            }
+        }
+
+        function generateAIFeedback(exam, targets) {
+            let fb = "<strong>&#128204; Ger&ccedil;ek&ccedil;i &Ouml;SYM Analizi:</strong><br><br>";
+            let tytDiff = exam.tytTotal - targets.tyt;
+            let aytDiff = exam.aytTotal - targets.ayt;
+
+            fb += "&bull; <strong>TYT Durumu:</strong> ";
+            if (tytDiff >= 0) {
+                fb += "Muazzam! " + studentProfile.rank + " s&#305;ralama i&ccedil;in gereken " + targets.tyt + " net baraj&#305;n&#305; " + tytDiff.toFixed(1) + " net ge&ccedil;tin. TYT ivmen sa&#287;lam.<br>";
+            } else if (tytDiff > -10) {
+                fb += "S&#305;ralama hedefin olan " + targets.tyt + " nete &ccedil;ok yak&#305;ns&#305;n (Fark: " + Math.abs(tytDiff).toFixed(1) + "). Denemelerdeki turlama takti&#287;ine devam et.<br>";
+            } else {
+                fb += "Ger&ccedil;ek&ccedil;i &Ouml;SYM verilerine g&ouml;re " + targets.tyt + " net yapman laz&#305;m ancak " + Math.abs(tytDiff).toFixed(1) + " net geridesin. TYT S&uuml;re y&ouml;netimini (Harcanan: " + exam.tTime + " dk) acilen d&uuml;zeltmen gerekiyor.<br>";
+            }
+
+            fb += "<br>&bull; <strong>AYT Durumu:</strong> ";
+            if (aytDiff >= 0) {
+                fb += "Harika i&#351;! Senin alan&#305;nda " + studentProfile.rank + " s&#305;ralama i&ccedil;in ortalama " + targets.ayt + " AYT neti istenir. Sen bunu a&#351;m&#305;&#351; durumdas&#305;n. Sakatl&#305;k &ccedil;&#305;karmadan ritmini koru.<br>";
+            } else {
+                let aytAdvice = studentProfile.field === 'sayisal' ? "Fen bran&#351;lar&#305;ndaki (Fiz-Kim-Biyo) form&uuml;l eksi&#287;ini" : 
+                                studentProfile.field === 'ea' ? "Matematik ve Edebiyat yazar-eser eksi&#287;ini" : "Tarih ve Co&#287;rafya bilgi eksi&#287;ini";
+                fb += "Alan&#305;ndaki hedefin i&ccedil;in " + targets.ayt + " nete ula&#351;man &#351;art. &#350;u an " + Math.abs(aytDiff).toFixed(1) + " net a&ccedil;&#305;&#287;&#305;n var. " + aytAdvice + " h&#305;zl&#305;ca kapatmal&#305;s&#305;n.<br>";
+            }
+
+            if (exam.tTime > 165) {
+                fb += "<br>&bull; <strong>S&uuml;re Uyar&#305;s&#305;:</strong> TYT'de 165 dakikay&#305; a&#351;t&#305;&#287;&#305;n g&ouml;r&uuml;l&uuml;yor. Deneme evde &ccedil;&ouml;z&uuml;lse bile s&uuml;reye sad&#305;k kalmak rasyonel analiz i&ccedil;in zorunludur.";
+            }
+
+            document.getElementById('ai-feedback').innerHTML = fb;
+        }
+    </script>
+</body>
+</html>
